@@ -1,11 +1,15 @@
 // Откройте /api/setup один раз после публикации: подключает бота к сайту
 const { tg, secret } = require('../lib/telegram');
+const db = require('../lib/store');
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   const miss = [];
   if (!process.env.TELEGRAM_BOT_TOKEN) miss.push('TELEGRAM_BOT_TOKEN');
   if (!process.env.ADMIN_IDS) miss.push('ADMIN_IDS (ваш номер покажет команда /id в боте)');
-  if (!(process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL)) miss.push('база данных (Vercel → Storage → Upstash Redis)');
+  if (!db.connected()) {
+    const other = Object.keys(process.env).some((k) => k.endsWith('REDIS_URL') || k.endsWith('KV_URL'));
+    miss.push(other ? 'база подключена, но другого типа: нужна Upstash Redis' : 'база данных (Vercel → Storage → Upstash Redis)');
+  } else if (!(await db.ping().catch(() => false))) miss.push('база подключена, но не отвечает');
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL; // не из запроса: иначе бота можно увести на чужой адрес
   if (!process.env.TELEGRAM_BOT_TOKEN || !host) return res.status(500).send('Не хватает: ' + (miss.join('; ') || 'VERCEL_PROJECT_PRODUCTION_URL'));
   const hook = await tg('setWebhook', { url: 'https://' + host + '/api/telegram', secret_token: secret(), allowed_updates: ['message', 'callback_query'] });

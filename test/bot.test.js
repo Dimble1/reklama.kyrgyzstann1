@@ -123,3 +123,10 @@ test('год и объём', async () => {
 test('чужие запросы отклоняются', async () => {
   let code; await hook({ headers: {}, body: {} }, { status: (c) => { code = c; return { end() {} }; } }); assert.equal(code, 403);
 });
+test('настройки базы с приставкой', () => {
+  const { connected } = require('../lib/store'), e = process.env, u = e.KV_REST_API_URL;
+  delete e.KV_REST_API_URL; assert.equal(connected(), false);
+  e.STORAGE_KV_REST_API_URL = 'http://db'; assert.equal(connected(), false, 'адрес без своего ключа');
+  e.STORAGE_KV_REST_API_TOKEN = 'x'; assert.equal(connected(), true);
+  delete e.STORAGE_KV_REST_API_URL; delete e.STORAGE_KV_REST_API_TOKEN; e.KV_REST_API_URL = u;
+});
