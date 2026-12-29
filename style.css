@@ -110,11 +110,16 @@ footer :focus-visible{outline-color:#fff}
 .kind{width:100%}.kind label{flex:1}.kind span{flex:1;min-height:3rem;text-align:center;line-height:1.15}
 select{width:100%;font:inherit;color:inherit;background:#fff;border:2px solid #7a83a8;border-radius:8px;padding:.7rem .85rem;min-height:3.2rem}
 select:focus{border-color:var(--blue);outline:2px solid var(--blue)}
-.want ul{list-style:none;padding:0;margin-top:clamp(1.4rem,3vw,2.2rem);display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,17.5rem),1fr))}
-.want li{background:var(--pale);border-radius:14px;padding:1.2rem 1.3rem 1rem;display:flex;flex-direction:column}
-.want b{font-size:1.35rem;line-height:1.2;overflow-wrap:anywhere}
-.want i{font-style:normal;font-weight:700;color:var(--blue);font-size:1.15rem;margin-top:.45rem}
-.want span{flex:1}
-.want a{margin-top:.8rem;font-weight:700;padding-block:.5rem;align-self:start}
+.want{min-width:0}
+.want h2{font-size:clamp(1.9rem,3.4vw,2.6rem)}
+.want p{margin-top:.3rem}
+.want ul{list-style:none;margin:.9rem calc(-1*clamp(1rem,4vw,2.5rem)) 0;padding:0 clamp(1rem,4vw,2.5rem) .7rem;display:flex;gap:.7rem;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:clamp(1rem,4vw,2.5rem);scrollbar-width:thin;scrollbar-color:rgba(13,20,51,.45) transparent}
+.want li{flex:0 0 min(15.5rem,68vw);scroll-snap-align:start;background:#fff;border-radius:12px;padding:.9rem 1rem .5rem;display:flex;flex-direction:column}
+.want li:only-child{flex-basis:min(24rem,100%)}
+.want b{font-size:1.2rem;line-height:1.2;overflow-wrap:anywhere}
+.want i{font-style:normal;font-weight:700;color:var(--blue);margin-top:.25rem}
+.want span{flex:1;font-size:1rem;line-height:1.35}
+.want a{margin-top:.2rem;font-weight:700;padding-block:.6rem;align-self:start}
 .want a:hover{text-decoration-thickness:3px}
-.want .sub{margin-top:.8rem;font-size:1.15rem;max-width:40rem}
+@media(max-width:899px){.find .car{max-width:270px}}
+@media(min-width:900px){.find .scene{grid-template-areas:"intro intro" "want want" "car form";grid-template-rows:auto}.want{grid-area:want}}
