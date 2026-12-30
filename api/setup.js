@@ -1,6 +1,18 @@
 // Откройте /api/setup один раз после публикации: подключает бота к сайту
 const { tg, secret } = require('../lib/telegram');
 const db = require('../lib/store');
+// Если адрес сайта сменили, старый перенаправляет на новый, а Telegram по перенаправлениям не ходит.
+// Поэтому узнаём конечный адрес сами
+async function finalHost(host) {
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch('https://' + host + '/api/bot', { redirect: 'manual' });
+    const to = r.status >= 300 && r.status < 400 && r.headers.get('location');
+    if (!to) break;
+    host = new URL(to, 'https://' + host).host;
+  }
+  return host;
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   const miss = [];
@@ -12,7 +24,8 @@ module.exports = async (req, res) => {
   } else if (!(await db.ping().catch(() => false))) miss.push('база подключена, но не отвечает');
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL; // не из запроса: иначе бота можно увести на чужой адрес
   if (!process.env.TELEGRAM_BOT_TOKEN || !host) return res.status(500).send('Не хватает: ' + (miss.join('; ') || 'VERCEL_PROJECT_PRODUCTION_URL'));
-  const hook = await tg('setWebhook', { url: 'https://' + host + '/api/telegram', secret_token: secret(), allowed_updates: ['message', 'callback_query'] });
+  const address = await finalHost(host).catch(() => host);
+  const hook = await tg('setWebhook', { url: 'https://' + address + '/api/telegram', secret_token: secret(), allowed_updates: ['message', 'callback_query'] });
   await tg('setMyCommands', { commands: [{ command: 'start', description: 'Унаа издөө / Искать машину' }, { command: 'stop', description: 'Токтотуу / Остановить' }] });
-  res.status(hook.ok ? 200 : 500).send((hook.ok ? 'Бот подключён.' : 'Ошибка: ' + hook.description) + (miss.length ? '\nЕщё не хватает: ' + miss.join('; ') : ''));
+  res.status(hook.ok ? 200 : 500).send((hook.ok ? 'Бот подключён: ' + address : 'Ошибка: ' + hook.description) + (miss.length ? '\nЕщё не хватает: ' + miss.join('; ') : ''));
 };

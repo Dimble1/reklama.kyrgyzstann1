@@ -130,3 +130,16 @@ test('настройки базы с приставкой', () => {
   e.STORAGE_KV_REST_API_TOKEN = 'x'; assert.equal(connected(), true);
   delete e.STORAGE_KV_REST_API_URL; delete e.STORAGE_KV_REST_API_TOKEN; e.KV_REST_API_URL = u;
 });
+test('подключение после смены адреса сайта', async () => {
+  const old = global.fetch; let hook, text;
+  process.env.VERCEL_PROJECT_PRODUCTION_URL = 'old.app';
+  global.fetch = async (u, o) => {
+    if (u === 'https://old.app/api/bot') return { status: 307, headers: new Headers({ location: 'https://new.app/api/bot' }) };
+    if (u === 'https://new.app/api/bot') return { status: 200, headers: new Headers() };
+    if (u.endsWith('/setWebhook')) hook = JSON.parse(o.body).url;
+    return { json: async () => ({ ok: true, result: 'PONG' }) };
+  };
+  await require('../api/setup')({}, { setHeader() {}, status: () => ({ send: (s) => { text = s; } }) });
+  global.fetch = old;
+  assert.equal(hook, 'https://new.app/api/telegram'); assert.equal(text, 'Бот подключён: new.app');
+});
