@@ -27,5 +27,11 @@ module.exports = async (req, res) => {
   const address = await finalHost(host).catch(() => host);
   const hook = await tg('setWebhook', { url: 'https://' + address + '/api/telegram', secret_token: secret(), allowed_updates: ['message', 'callback_query'] });
   await tg('setMyCommands', { commands: [{ command: 'start', description: 'Унаа издөө / Искать машину' }, { command: 'stop', description: 'Токтотуу / Остановить' }] });
+  // У администратора в меню бота свои команды
+  for (const id of (process.env.ADMIN_IDS || '').split(/[\s,]+/).filter(Boolean)) {
+    await tg('setMyCommands', { scope: { type: 'chat', chat_id: id }, commands: [
+      { command: 'buyers', description: 'Все заявки: изменить, показать, удалить' }, { command: 'find', description: 'Кто ищет: /find Honda Fit' },
+      { command: 'admin', description: 'Подсказка' }, { command: 'start', description: 'Бот глазами покупателя' }] });
+  }
   res.status(hook.ok ? 200 : 500).send((hook.ok ? 'Бот подключён: ' + address : 'Ошибка: ' + hook.description) + (miss.length ? '\nЕщё не хватает: ' + miss.join('; ') : ''));
 };

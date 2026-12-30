@@ -88,7 +88,7 @@ test('заявка на сайте после подтверждения', async
   const show = ask.reply_markup.inline_keyboard[0][0].callback_data;
   assert.ok(Buffer.byteLength(show) <= 64); assert.deepEqual(await site(), []);
   await tap(20, show); assert.deepEqual(await site(), [], 'покупатель не может одобрить сам');
-  await tap(1, show); assert.deepEqual(await site(), [{ make: 'Lexus RX', budget: '15 000 $', year: 2010, volume: '3.5', city: 'Ош' }]);
+  await tap(1, show); assert.match(got(20).text, /появилась на сайте ✅\n\nLexus RX, до 15 000 \$/); assert.deepEqual(await site(), [{ make: 'Lexus RX', budget: '15 000 $', year: 2010, volume: '3.5', city: 'Ош' }]);
   const hide = last().reply_markup.inline_keyboard[0][0].callback_data;
   await tap(1, hide); assert.deepEqual(await site(), []);
   await tap(1, show); await new Promise((r) => setTimeout(r, 3));
@@ -142,4 +142,25 @@ test('подключение после смены адреса сайта', asy
   await require('../api/setup')({}, { setHeader() {}, status: () => ({ send: (s) => { text = s; } }) });
   global.fetch = old;
   assert.equal(hook, 'https://new.app/api/telegram'); assert.equal(text, 'Бот подключён: new.app');
+});
+test('администратор меняет и удаляет заявки', async () => {
+  h.seekers = {};
+  const keys = () => last().reply_markup.inline_keyboard.flat(), press = (name) => tap(1, keys().find((b) => b.text.includes(name)).callback_data);
+  await tap(40, 'lang:ru'); await say(40, 'Хонда Фит, 2008, 1.5, 8000$, Бишкек');
+  await tap(41, 'lang:ky'); await say(41, 'BMW, 2010, 3.0, 9000$, Ош');
+  await say(1, '/buyers'); assert.match(last().text, /Заявок: 2, на сайте: 0/); assert.ok(keys().every((b) => Buffer.byteLength(b.callback_data) <= 64));
+  await press('Хонда'); assert.equal(last().m, 'editMessageText');
+  await press('Марка'); await say(1, 'Honda Fit'); assert.match(last().text, /Honda Fit, до 8 000/); assert.equal(got(40), undefined, 'пока не сообщаем');
+  await press('Бюджет'); await say(1, 'ой'); assert.match(last().text, /Не понял/); await say(1, '7000$'); assert.match(last().text, /до 7 000 \$/);
+  await press('Год'); await press('2010+'); await press('Объём'); await press('Любой'); await press('Город'); assert.ok(keys().every((b) => Buffer.byteLength(b.callback_data) <= 64)); await press('Жалал-Абад');
+  assert.match(last().text, /Год: от 2010\nОбъём: Любой объём\nГород: Жалал-Абад[^]*ещё не знает/);
+  await press('Сообщить'); assert.match(got(40).text, /Вашу заявку уточнили:\n\nHonda Fit, до 7 000/); assert.ok(!/не знает/.test(last().text));
+  await press('Марка'); await say(1, '/buyers'); await say(1, 'Toyota'); assert.ok(!/Toyota/.test(h.seekers[40]), 'команда отменяет изменение');
+  await say(1, '/buyers'); await press('Honda'); const old = keys().find((b) => b.text.includes('Удалить')).callback_data;
+  await tap(41, old); assert.ok(h.seekers[40], 'чужой не удалит');
+  await tap(1, old); assert.ok(h.seekers[40], 'сначала спросит'); await press('Да, удалить'); assert.equal(h.seekers[40], undefined); assert.match(got(40).text, /заявка удалена/);
+  await tap(1, old); assert.match(last().text, /уже нет/);
+  await say(1, '/buyers'); await press('BMW'); blocked = '41'; await press('Показать'); blocked = null; assert.match(last().text, /заблокировал/); assert.equal(h.seekers[41], undefined);
+  h.seekers = {}; for (let i = 0; i < 10; i++) { await tap(50 + i, 'lang:ru'); await say(50 + i, 'Audi, 2010, 2.0, 9000$, Ош'); }
+  await say(1, '/buyers'); assert.equal(keys().length, 9); await press('Дальше'); assert.equal(keys().length, 3);
 });
